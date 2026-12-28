@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props = {
   title: string;
   description: string;
-  endpoint: string;
-  resourceKey: string;
   emptyText: string;
+  loadItems: () => Promise<ApiRecord[]>;
 };
 type ApiRecord = Record<string, unknown>;
 
@@ -16,7 +14,7 @@ function displayValue(value: unknown): string {
   return String(value);
 }
 
-export function CapabilityCard({ title, description, endpoint, resourceKey, emptyText }: Props) {
+export function CapabilityCard({ title, description, emptyText, loadItems }: Props) {
   const [items, setItems] = useState<ApiRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,11 +23,10 @@ export function CapabilityCard({ title, description, endpoint, resourceKey, empt
     let active = true;
     setLoading(true);
     setError(null);
-    getJson<Record<string, ApiRecord[]>>(endpoint)
-      .then((response) => {
-        const resource = response[resourceKey];
-        if (!Array.isArray(resource)) throw new Error(`Invalid ${title.toLowerCase()} response`);
-        if (active) setItems(resource);
+    loadItems()
+      .then((responseItems) => {
+        if (!Array.isArray(responseItems)) throw new Error(`Invalid ${title.toLowerCase()} response`);
+        if (active) setItems(responseItems);
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Unknown error');
@@ -41,7 +38,7 @@ export function CapabilityCard({ title, description, endpoint, resourceKey, empt
     return () => {
       active = false;
     };
-  }, [endpoint, resourceKey, title]);
+  }, [loadItems, title]);
 
   return (
     <section className="card h-100">
